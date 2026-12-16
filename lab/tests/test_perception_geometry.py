@@ -14,7 +14,16 @@ CLASSES = {
 }
 
 
-def make_detection(y1: float, y2: float, x1: float = 300.0, x2: float = 340.0) -> Detection:
+def make_detection(
+    y1: float,
+    y2: float,
+    x1: float = 300.0,
+    x2: float = 340.0,
+    *,
+    truncated: bool = False,
+    truncated_top: bool = False,
+    truncated_bottom: bool = False,
+) -> Detection:
     return Detection(
         track_id=1,
         cls="person",
@@ -23,7 +32,9 @@ def make_detection(y1: float, y2: float, x1: float = 300.0, x2: float = 340.0) -
         y1=y1,
         x2=x2,
         y2=y2,
-        truncated=False,
+        truncated=truncated or truncated_top or truncated_bottom,
+        truncated_top=truncated_top,
+        truncated_bottom=truncated_bottom,
         t_capture=0.0,
     )
 
@@ -95,6 +106,8 @@ def test_preserva_track_id_classe_confianca_truncado_e_t_capture():
         x2=340,
         y2=340,
         truncated=True,
+        truncated_top=True,
+        truncated_bottom=False,
         t_capture=12.5,
     )
     p = detection_to_perception(d, altura_real_m=1.65, calib=calib)
@@ -103,8 +116,72 @@ def test_preserva_track_id_classe_confianca_truncado_e_t_capture():
     assert p.cls == "person"
     assert p.conf == 0.77
     assert p.truncated is True
+    assert p.truncated_top is True
     assert p.t_capture == 12.5
     assert p.source == "semantic"
+
+
+def test_rn33_cortada_so_embaixo_usa_a_distancia_pelo_topo():
+    """ADR-016: topo visível → d = (H_real − y_cam) / tan(ângulo do topo); base = chão."""
+    calib = Calibracao(f_px=500, cx_px=320, cy_px=240, altura_camera_m=1.0, inclinacao_graus=0)
+    d = make_detection(y1=140, y2=360, truncated_bottom=True)
+    p = detection_to_perception(d, altura_real_m=1.65, calib=calib)
+
+    assert p is not None
+    # tan_topo = (240 − 140) / 500 = 0,2 → d = (1,65 − 1,0) / 0,2 = 3,25 m
+    assert math.isclose(p.distance_m, 3.25, rel_tol=1e-9)
+    assert math.isclose(p.top_m, 1.65, rel_tol=1e-9)
+    assert math.isclose(p.bottom_m, 0.0, abs_tol=1e-9)
+    assert math.isclose(p.lateral_m, 0.0, abs_tol=1e-9)
+    assert p.truncated is True
+    assert p.truncated_top is False
+
+
+def test_rn33_cortada_so_embaixo_calcula_lateral_com_a_distancia_do_topo():
+    calib = Calibracao(f_px=500, cx_px=320, cy_px=240, altura_camera_m=1.0, inclinacao_graus=0)
+    d = make_detection(y1=140, y2=360, x1=360, x2=400, truncated_bottom=True)  # u_centro=380
+    p = detection_to_perception(d, altura_real_m=1.65, calib=calib)
+
+    assert p is not None
+    assert math.isclose(p.lateral_m, (380 - 320) * 3.25 / 500, rel_tol=1e-9)
+
+
+def test_rn33_cortada_no_topo_marca_truncated_top():
+    """Corte no topo (ou nos dois lados, topo e base) continua conservador no núcleo."""
+    calib = Calibracao(f_px=500, cx_px=320, cy_px=240, altura_camera_m=1.0, inclinacao_graus=0)
+    topo = detection_to_perception(
+        make_detection(y1=0, y2=240, truncated_top=True), altura_real_m=1.65, calib=calib
+    )
+    ambos = detection_to_perception(
+        make_detection(y1=0, y2=360, truncated_top=True, truncated_bottom=True),
+        altura_real_m=1.65,
+        calib=calib,
+    )
+    assert topo is not None and topo.truncated is True and topo.truncated_top is True
+    assert ambos is not None and ambos.truncated is True and ambos.truncated_top is True
+
+
+def test_rn33_corte_lateral_nao_muda_a_geometria_nem_forca():
+    calib = Calibracao(f_px=500, cx_px=320, cy_px=240, altura_camera_m=1.0, inclinacao_graus=0)
+    normal = detection_to_perception(make_detection(y1=140, y2=340), 1.65, calib)
+    lateral = detection_to_perception(make_detection(y1=140, y2=340, truncated=True), 1.65, calib)
+    assert normal is not None and lateral is not None
+    assert lateral.truncated is True
+    assert lateral.truncated_top is False
+    assert math.isclose(lateral.distance_m, normal.distance_m, rel_tol=1e-9)
+    assert math.isclose(lateral.top_m, normal.top_m, rel_tol=1e-9)
+
+
+def test_rn33_cortada_so_embaixo_sem_geometria_pelo_topo_cai_na_regra_conservadora():
+    """Topo visível mas sem geometria válida (aqui H_real == altura da câmera e o topo
+    está acima do horizonte → d_topo = 0) → truncated_top=True para o núcleo forçar."""
+    calib = Calibracao(f_px=500, cx_px=320, cy_px=240, altura_camera_m=1.0, inclinacao_graus=0)
+    p = detection_to_perception(
+        make_detection(y1=140, y2=360, truncated_bottom=True), altura_real_m=1.0, calib=calib
+    )
+    assert p is not None
+    assert p.truncated is True
+    assert p.truncated_top is True
 
 
 def test_detections_to_perceptions_pula_classe_sem_altura_e_preserva_a_outra():
@@ -119,6 +196,8 @@ def test_detections_to_perceptions_pula_classe_sem_altura_e_preserva_a_outra():
         x2=340,
         y2=340,
         truncated=False,
+        truncated_top=False,
+        truncated_bottom=False,
         t_capture=0.0,
     )
     resultado = detections_to_perceptions([pessoa, placa], CLASSES, calib)
@@ -137,6 +216,8 @@ def test_detections_to_perceptions_classe_desconhecida_e_ignorada():
         x2=340,
         y2=340,
         truncated=False,
+        truncated_top=False,
+        truncated_bottom=False,
         t_capture=0.0,
     )
     assert detections_to_perceptions([desconhecida], CLASSES, calib) == []

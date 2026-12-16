@@ -16,7 +16,7 @@ Ordem de execução: 0.5 → 1 → 2 → 3a → 5 → 3b → 4 ([ADR-012](docs/a
 
 ![Demo do visao: pipeline real sobre um vídeo de rua](docs/demo.gif)
 
-Trecho real do pipeline (`Detector` YOLO26n + ByteTrack → geometria pinhole → `decide()`, perfil `pc`) sobre um trecho de [Calle preciados](https://commons.wikimedia.org/wiki/File:Calle_preciados.ogv) de Osvaldo Gago (Wikimedia Commons, CC BY-SA 3.0); vídeo redimensionado e com sobreposição — este GIF é obra derivada, também distribuído sob CC BY-SA 3.0. Calibração aproximada (a câmera não é a do projeto); distâncias apenas indicativas. O pulso no canto representa o bipe (o GIF não tem som). Achado sobre a RN-33 e o que é real no GIF em [docs/testes-campo/2026-12-16-demo-e-achado-rn33.md](docs/testes-campo/2026-12-16-demo-e-achado-rn33.md).
+Trecho real do pipeline (`Detector` YOLO26n + ByteTrack → geometria pinhole → `decide()`, perfil `pc`) sobre um trecho de [Big City Life](https://commons.wikimedia.org/wiki/File:Big_City_Life.webm) (Coverr, Wikimedia Commons, CC0); vídeo redimensionado e com sobreposição. Calibração aproximada (a câmera não é a do projeto); distâncias apenas indicativas. O pulso no canto representa o bipe (o GIF não tem som). O que é real no GIF e o achado que levou ao [ADR-016](docs/adr/016-rn33-por-borda.md) estão em [docs/testes-campo/2026-12-16-demo-e-achado-rn33.md](docs/testes-campo/2026-12-16-demo-e-achado-rn33.md).
 
 ## Documentação
 

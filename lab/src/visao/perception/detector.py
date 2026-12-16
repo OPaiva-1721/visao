@@ -25,7 +25,8 @@ RawBox = tuple[float, float, float, float, float, int, int | None]
 def _is_truncated(
     x1: float, y1: float, x2: float, y2: float, width: int, height: int, tolerancia_px: float
 ) -> bool:
-    """RN-33: a caixa encosta (ou quase) na borda da imagem."""
+    """RN-33: a caixa encosta (ou quase) em qualquer borda da imagem (informativo — só
+    corte no topo/base muda a geometria, ADR-016)."""
     return (
         x1 <= tolerancia_px
         or y1 <= tolerancia_px
@@ -43,8 +44,9 @@ def parse_boxes(
     t_capture: float,
     tolerancia_borda_px: float,
 ) -> list[Detection]:
-    """RN-16 (só classes da lista) e RN-33 (marca objeto cortado). Descarta caixas sem
-    track_id — o ByteTrack ainda não confirmou um ID; ele aparece nos próximos frames.
+    """RN-16 (só classes da lista) e RN-33 (marca objeto cortado e em qual borda).
+    Descarta caixas sem track_id — o ByteTrack ainda não confirmou um ID; ele aparece
+    nos próximos frames.
     """
     detections: list[Detection] = []
     for x1, y1, x2, y2, conf, cls_id, track_id in boxes:
@@ -63,6 +65,8 @@ def parse_boxes(
                 x2=x2,
                 y2=y2,
                 truncated=_is_truncated(x1, y1, x2, y2, img_width, img_height, tolerancia_borda_px),
+                truncated_top=y1 <= tolerancia_borda_px,
+                truncated_bottom=y2 >= img_height - tolerancia_borda_px,
                 t_capture=t_capture,
             )
         )

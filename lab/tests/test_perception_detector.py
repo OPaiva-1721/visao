@@ -40,27 +40,34 @@ def test_parse_boxes_mantem_classe_conhecida_com_track_id():
     assert (d.x1, d.y1, d.x2, d.y2) == (10, 10, 20, 30)
     assert d.t_capture == 1.5
     assert d.truncated is False
+    assert d.truncated_top is False
+    assert d.truncated_bottom is False
 
 
-def test_parse_boxes_marca_rn33_caixa_encostando_na_borda():
+def test_parse_boxes_marca_rn33_caixa_encostando_na_borda_e_em_qual_borda():
     largura, altura = 100, 100
     tolerancia = 2
     casos = [
-        (0, 10, 20, 20, "esquerda"),
-        (10, 0, 20, 20, "topo"),
-        (80, 10, largura, 20, "direita"),
-        (10, 80, 20, altura, "base"),
+        ((0, 10, 20, 20), False, False, "esquerda"),
+        ((10, 0, 20, 20), True, False, "topo"),
+        ((80, 10, largura, 20), False, False, "direita"),
+        ((10, 80, 20, altura), False, True, "base"),
+        ((10, 0, 20, altura), True, True, "topo e base"),
     ]
-    for x1, y1, x2, y2, _lado in casos:
+    for (x1, y1, x2, y2), topo, base, lado in casos:
         boxes = [(x1, y1, x2, y2, 0.9, 0, 1)]
         out = parse_boxes(boxes, NAMES, CLASSES, largura, altura, 0.0, tolerancia)
-        assert out[0].truncated is True, _lado
+        assert out[0].truncated is True, lado
+        assert out[0].truncated_top is topo, lado
+        assert out[0].truncated_bottom is base, lado
 
 
 def test_parse_boxes_nao_marca_caixa_bem_no_meio():
     boxes = [(40, 40, 60, 60, 0.9, 0, 1)]
     out = parse_boxes(boxes, NAMES, CLASSES, 100, 100, 0.0, tolerancia_borda_px=2)
     assert out[0].truncated is False
+    assert out[0].truncated_top is False
+    assert out[0].truncated_bottom is False
 
 
 def test_parse_boxes_varias_caixas_juntas():

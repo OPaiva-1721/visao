@@ -59,13 +59,48 @@ def detection_to_perception(
 ) -> Perception | None:
     """None quando a classe não tem altura conhecida, ou quando a geometria degenera
     (caixa invertida/achatada) — mais seguro descartar essa percepção do que inventar
-    um número; o objeto continua sendo visto no frame seguinte."""
+    um número; o objeto continua sendo visto no frame seguinte.
+
+    RN-33/ADR-016 (corte por borda):
+    - corte só na base (topo visível): o topo dá a distância `d = (H_real − y_cam) /
+      tan(ang_topo)`; a base é o chão (`bottom_m = 0`) e o topo está em `H_real`. Zona e
+      faixa seguem as regras normais no núcleo. Se essa conta não der uma distância
+      válida (topo no horizonte, H_real igual à altura da câmera, etc.), cai na regra
+      conservadora abaixo.
+    - corte no topo (ou queda conservadora): `truncated_top = True` → o núcleo força
+      Perto + cabeça.
+    - corte lateral: geometria normal, `truncated_top = False`.
+    """
     if altura_real_m is None:
         return None
 
     ang_topo = _angulo_da_linha(detection.y1, calib)
     ang_base = _angulo_da_linha(detection.y2, calib)
-    delta = math.tan(ang_topo) - math.tan(ang_base)
+    tan_topo = math.tan(ang_topo)
+    tan_base = math.tan(ang_base)
+    u_centro = (detection.x1 + detection.x2) / 2
+
+    forcado = detection.truncated_top
+    if detection.truncated_bottom and not detection.truncated_top:
+        if tan_topo != 0:
+            d_topo = (altura_real_m - calib.altura_camera_m) / tan_topo
+            if math.isfinite(d_topo) and d_topo > 0:
+                return Perception(
+                    track_id=detection.track_id,
+                    cls=detection.cls,
+                    conf=detection.conf,
+                    distance_m=d_topo,
+                    lateral_m=(u_centro - calib.cx_px) * d_topo / calib.f_px,
+                    top_m=altura_real_m,
+                    bottom_m=0.0,
+                    truncated=detection.truncated,
+                    truncated_top=False,
+                    source="semantic",
+                    t_capture=detection.t_capture,
+                )
+        forcado = True  # sem geometria confiável pelo topo: RN-33 conservadora
+
+    delta = tan_topo - tan_base
     if delta <= 0:
         return None
 
@@ -73,10 +108,9 @@ def detection_to_perception(
     if not math.isfinite(distancia_m) or distancia_m <= 0:
         return None
 
-    u_centro = (detection.x1 + detection.x2) / 2
     lateral_m = (u_centro - calib.cx_px) * distancia_m / calib.f_px
-    top_m = calib.altura_camera_m + distancia_m * math.tan(ang_topo)
-    bottom_m = calib.altura_camera_m + distancia_m * math.tan(ang_base)
+    top_m = calib.altura_camera_m + distancia_m * tan_topo
+    bottom_m = calib.altura_camera_m + distancia_m * tan_base
 
     return Perception(
         track_id=detection.track_id,
@@ -87,6 +121,7 @@ def detection_to_perception(
         top_m=top_m,
         bottom_m=bottom_m,
         truncated=detection.truncated,
+        truncated_top=forcado,
         source="semantic",
         t_capture=detection.t_capture,
     )

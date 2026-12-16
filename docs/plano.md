@@ -10,7 +10,7 @@
 
 **Fase 2 iniciada:** `perception/geometry.py` ✅ (pinhole por classe, RN-09/RN-12 — 8 testes, ângulo exato corrigindo a inclinação da câmera). Câmera do PC calibrada (DroidCam, f_px=360,1). **Spike S2 parcial:** YOLO26n-depth é ~3,6× mais rápido que o Depth Anything V2 e já sai em metros (30 ms a 320 px, 84 ms a 512 px) — [relatório](testes-campo/2026-09-28-spike-s2-velocidade.md); falta medir a precisão com trena (`tools/depth_view.py`). Falta também: fusão e obstáculo genérico (`perception/generic`, spike S6). `record_trace.py`/`eval.py` esperam isso ficar pronto.
 
-**Atualização (16/12/2026):** demo em GIF no README (pipeline real sobre vídeo público, CC BY-SA 3.0), `pyright` no CI e traces golden sintéticos em `shared/traces/` com teste (`lab/tests/test_traces.py`). O GIF revelou um achado sobre a RN-33 em vídeos públicos — caixa cortada embaixo forçando Perto + cabeça — em [relatório](testes-campo/2026-12-16-demo-e-achado-rn33.md).
+**Atualização (16/12/2026):** demo em GIF no README (pipeline real sobre vídeo público, *Big City Life*, CC0), `pyright` no CI e traces golden sintéticos em `shared/traces/` com teste (`lab/tests/test_traces.py`). A demo revelou um achado sobre a RN-33 em vídeos públicos — caixa cortada embaixo forçando Perto + cabeça — em [relatório](testes-campo/2026-12-16-demo-e-achado-rn33.md); a RN-33 foi revista pelo [ADR-016](adr/016-rn33-por-borda.md) (aceito) e o GIF foi regerado com a regra nova.
 
 O plano original está em [historico/plano-v1.md](historico/plano-v1.md).
 
@@ -146,7 +146,7 @@ Os valores entre colchetes são **iniciais**: calibrar nos testes e confirmar co
 
 | ID | Regra |
 | --- | --- |
-| RN-33 | Objeto cuja caixa encosta na borda superior ou inferior da imagem é tratado como **Perto**, seja qual for a distância calculada. Objeto cortado sempre parece mais longe do que está — e por isso também **não pode ser descartado pela RN-09** (faixa de altura): a caixa cortada não mostra o objeto inteiro, então top/bottom não são confiáveis para o teto de 1,70 m. Achado testando com a DroidCam a 25/09; corrigido em `core/decide.py::_band()`. |
+| RN-33 | **Objeto cortado pela borda é classificado por borda** (ADR-016). **Cortado no topo** (ou quando a geometria pelo topo não é confiável) é tratado como **Perto** e faixa **cabeça**, seja qual for a distância calculada, e **não pode ser descartado pela RN-09** (faixa de altura): com o topo cortado, top/bottom não são confiáveis para o teto de 1,70 m. **Cortado só embaixo** (topo visível): a distância vem do topo pela altura típica da classe (`d = (H_real − y_cam) / tan(ângulo do topo)`), com `top_m = H_real` e `bottom_m = 0`; seguem as zonas (RN-12) e faixas (RN-09) normais. **Corte lateral** não altera a geometria. Achado original com a DroidCam em 25/09; revisado em 16/12 depois de 389/396 bipes em vídeos públicos virem de caixa cortada embaixo (relatório em `testes-campo/2026-12-16-demo-e-achado-rn33.md`). Limitação: pessoa mais baixa que a altura típica (criança) tem distância superestimada no corte só na base. |
 | RN-34 | Se o mapa de profundidade estiver velho (> [500 ms]), o sistema entra em modo **degradado** (só detector semântico) e toca um aviso leve de falha. |
 
 ## 4. Perguntas a responder ANTES de começar

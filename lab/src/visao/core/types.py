@@ -55,7 +55,10 @@ class Perception:
     lateral_m: float  # + direita, − esquerda
     top_m: float  # altura do topo do objeto
     bottom_m: float  # altura da base
-    truncated: bool  # encosta na borda da imagem (RN-33)
+    truncated: bool  # encosta em alguma borda da imagem (informativo — RN-33)
+    truncated_top: (
+        bool  # RN-33: topo cortado, ou geometria pelo topo não confiável → força Perto + cabeça
+    )
     source: Source
     t_capture: float  # timestamp monotônico da captura do frame
 

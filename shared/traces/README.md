@@ -11,8 +11,11 @@ Formato de `Perception` (metros, segundos; `lateral_m` positivo = direita, negat
 
 ```json
 {"track_id": 1, "cls": "person", "conf": 0.9, "distance_m": 1.5, "lateral_m": -0.3,
- "top_m": 1.65, "bottom_m": 0.0, "truncated": false, "source": "semantic", "t_capture": 0.5}
+ "top_m": 1.65, "bottom_m": 0.0, "truncated": false, "truncated_top": false,
+ "source": "semantic", "t_capture": 0.5}
 ```
+
+`truncated` é informativo (a caixa encosta em alguma borda). `truncated_top` é o que a RN-33 usa para forçar Perto + cabeça: topo cortado, ou corte só na base sem geometria confiável pelo topo (ADR-016).
 
 Formato de `AlertPlan`:
 

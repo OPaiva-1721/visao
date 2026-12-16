@@ -20,3 +20,4 @@ Para mudar uma decisão, crie um ADR novo que **substitui** o antigo e marque o 
 | [013](013-perfis-de-maquina.md) | Perfis de máquina sobre a config base | Aceito |
 | [014](014-app-flutter-puro.md) | App 100% Flutter/Dart | Aceito |
 | [015](015-familia-yolo26.md) | Família YOLO26: detecção, profundidade e classes por texto (YOLOE) | Proposto (spikes S1, S2, S6) |
+| [016](016-rn33-por-borda.md) | RN-33 por borda: corte no topo (ou sem geometria pelo topo) força Perto + cabeça; corte só na base usa a distância pelo topo com zona/faixa normais | Aceito (16/12/2026) |

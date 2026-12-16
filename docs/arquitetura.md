@@ -24,7 +24,7 @@ Vêm das respostas de 22–23/09 (seção 1.1 do plano):
 3. **Frame mais recente vence.** Nunca enfileirar frames. Se a inferência atrasar, descarta o velho e processa o mais novo (latência > throughput, RN-03).
 4. **Silêncio nunca é ambíguo.** Um supervisor independente vigia o pipeline e toca o som de falha (RN-04).
 5. **Sem imagens persistidas.** Em runtime só saem metadados (RN-28). Testes usam *traces* de detecções, não vídeo.
-6. **Na dúvida, alerta.** Toda regra de filtro que puder esconder um obstáculo real tem uma exceção de segurança (ex.: objeto cortado pela borda = Perto).
+6. **Na dúvida, alerta.** Toda regra de filtro que puder esconder um obstáculo real tem uma exceção de segurança (ex.: objeto cortado no topo = Perto).
 
 ## 3. Visão geral
 
@@ -99,9 +99,9 @@ altura     y = y_cam + (cy − v) · d / f         → altura do ponto acima do 
 
 **Fusão:** se a classe tem altura conhecida, a geometria manda e o mapa de profundidade é **reescalado** para concordar com ela (corrige o erro de escala do modelo monocular). Sem referência na cena, usa o valor métrico do modelo direto — por isso um modelo que já sai em metros (YOLO26n-depth) é preferível.
 
-**Exceções de segurança** (viram RN-33/RN-34 no plano):
+**Exceções de segurança** (RN-33/RN-34 no plano):
 
-- Caixa encostando na borda superior ou inferior da imagem = objeto cortado = **Perto**, independentemente da conta (um objeto cortado sempre parece mais longe do que está).
+- **Cortado no topo** (ou sem geometria confiável pelo topo) = **Perto** e faixa **cabeça**, independentemente da conta (um objeto cortado no topo não mostra a altura real). **Cortado só na base** (topo visível): a distância vem do topo pela altura típica da classe (`d = (H_real − y_cam) / tan(ângulo do topo)`), com `top_m = H_real` e `bottom_m = 0`; zona e faixa normais (ADR-016). Corte lateral não altera a geometria.
 - Sem profundidade válida (modelo atrasado > [500 ms]) → estado degradado, som de falha leve.
 
 > **Correção de inclinação:** as contas de altura assumem câmera com inclinação conhecida. Na Fase 1 o ângulo é medido uma vez e vai para a config. No app (Fase 5), o acelerômetro dá o ângulo real a cada frame.
@@ -149,7 +149,8 @@ class Perception:
     lateral_m: float          # + direita, − esquerda
     top_m: float              # altura do topo do objeto
     bottom_m: float           # altura da base
-    truncated: bool           # encosta na borda da imagem
+    truncated: bool           # encosta em alguma borda da imagem (informativo)
+    truncated_top: bool       # RN-33: topo cortado ou sem geometria pelo topo → Perto + cabeça
     source: Literal["semantic", "geometric", "fused"]
     t_capture: float          # timestamp da captura do frame (monotônico)
 ```
@@ -176,8 +177,8 @@ def decide(
 | --- | --- | --- |
 | 1 | Descartar classes fora da lista e confiança abaixo do limiar por classe | RN-10, RN-16 |
 | 2 | Corredor em **metros** (`abs(lateral_m) <= largura/2 + margem`) | RN-08 |
-| 3 | Faixa de altura: `chão` / `tronco` / `cabeça` a partir de `top_m`/`bottom_m` | RN-09 |
-| 4 | Zona pela distância; `truncated` força Perto | RN-12, RN-33 |
+| 3 | Faixa de altura: `chão` / `tronco` / `cabeça` a partir de `top_m`/`bottom_m`; `truncated_top` força cabeça | RN-09, RN-33 |
+| 4 | Zona pela distância; `truncated_top` (topo cortado ou sem geometria pelo topo) força Perto | RN-12, RN-33 |
 | 5 | Persistência por track (N de M frames) — Perto usa limiar menor | RN-11 |
 | 6 | Prioridade: zona → faixa → centralidade → perigo da classe | RN-13 |
 | 7 | Anti-repetição por track e zona; cooldown global de voz | RN-14, RN-15 |
@@ -459,6 +460,7 @@ Alternativa se o celular dela não aguentar: **Raspberry Pi 5** rodando o própr
 | 013 | Perfis de máquina (`pc`, `notebook`, `celular`) sobre a config base | Branches ou flags soltas no código | Mesmo código em três máquinas; desligar a profundidade é configuração, não gambiarra |
 | 014 | App 100% Flutter/Dart (`camera`, `tflite_flutter` ou `ultralytics_yolo`, isolates, `flutter_foreground_task`) | Câmera + inferência em Kotlin nativo | Afinidade com Flutter; custo de desempenho aceitável, medido no S4. Kotlin só como plano B pontual |
 | 015 | Família YOLO26: YOLO26n (detecção), YOLO26n-depth (candidato de profundidade), YOLOE-26 (classes por texto) — *proposto, confirmar nos spikes* | YOLO11n; treinar classes novas logo | Mais rápido em CPU, sem NMS, profundidade em metros no mesmo toolchain, classes novas sem rotular |
+| 016 | RN-33 por borda: corte no topo (ou sem geometria pelo topo) força Perto + cabeça; corte só na base usa `d_topo = (H_real − y_cam)/tan(ângulo do topo)` com `top_m = H_real`, `bottom_m = 0`, zona/faixa normais; corte lateral não muda nada | Manter qualquer borda forçando Perto (anula Atenção/faixa); forçar Perto só se pinhole < ~2,5 m (pinhole de caixa cortada superestima — insegura) | 389/396 bipes em vídeos públicos vinham de caixa cortada embaixo; o topo visível dá a distância sem perder Atenção/faixa. Risco: altura típica da classe (pessoa baixa é superestimada em distância) |
 
 Cada ADR tem um arquivo próprio em [adr/](adr/README.md), com contexto, alternativas e consequências.
 

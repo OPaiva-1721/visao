@@ -34,6 +34,7 @@ def _perception_from_json(data: dict[str, Any]) -> Perception:
         top_m=data["top_m"],
         bottom_m=data["bottom_m"],
         truncated=data["truncated"],
+        truncated_top=data["truncated_top"],
         source=data["source"],
         t_capture=data["t_capture"],
     )

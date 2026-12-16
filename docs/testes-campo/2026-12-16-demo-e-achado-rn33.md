@@ -7,7 +7,7 @@
 
 ## Demo do README (`docs/demo.gif`)
 
-Trecho de 6,9–10,9 s de *Calle preciados* (Osvaldo Gago, Wikimedia Commons, CC BY-SA 3.0), 600×338, 10 fps, 40 frames. O GIF é obra derivada (recorte + redimensionamento + sobreposição), então também é CC BY-SA 3.0 — a atribuição está na legenda do README. Só o desenho (caixas, corredor, faixas, HUD e o pulso que representa o bipe) é externo ao repo; detecção, distância, zona e decisão vêm do código.
+Trecho de 7,4–11,4 s de *Big City Life* (Coverr, Wikimedia Commons, CC0), 600×338, 10 fps, 41 frames, renderizado com o ADR-016 aplicado (RN-33 por borda). Mostra as duas pontas da regra nova: `Perto` 8 Hz para caixa com o topo cortado (força Perto + cabeça) e `Atenção` 3 Hz para pessoa cortada só na base (`pessoa 1,8 m · base cortada`, distância pelo topo), além de trechos sem alerta quando todos estão Longe. O GIF anterior (6,9–10,9 s de *Calle preciados*, CC BY-SA 3.0) retratava o comportamento da RN-33 original; com o ADR-016 esse trecho não gera bipes (pessoas a ~3 m, Longe) e foi substituído. Só o desenho (caixas, corredor, faixas, HUD e o pulso que representa o bipe) é externo ao repo; detecção, distância, zona e decisão vêm do código.
 
 ## Vídeos testados (todos públicos, Wikimedia Commons)
 
@@ -29,6 +29,21 @@ Soma dos três primeiros: **396 frames com bipe — 7 a 3 Hz (Atenção) e 389 a
 - Detalhe de implementação: `perception/detector.py::_is_truncated` considera **qualquer** borda (esquerda, direita, topo, base), enquanto o texto da RN-33 fala só em borda **superior ou inferior**.
 - Efeito prático: para pessoas, a RN-33 anula na prática a zona Atenção e o tom por faixa de altura — todo alerta sai Perto + cabeça. As regras fazem o que mandam ("na dúvida, alerta"), mas o custo é fadiga de alerta e perda de informação de distância/altura.
 
+## Correção (ADR-016, aceito em 16/12/2026)
+
+O [ADR-016](../adr/016-rn33-por-borda.md) distingue as bordas: corte no topo (ou topo + base) continua forçando Perto + cabeça; corte **só na base** (topo visível) usa a distância pelo topo, `d_topo = (H_real − y_cam) / tan(ângulo do topo)`, com `top_m = H_real`, `bottom_m = 0` e zona/faixa normais; corte lateral não muda nada. Se a conta pelo topo não for confiável, cai no fallback conservador (Perto + cabeça).
+
+Resultado com o patch aplicado nos mesmos três vídeos, mesma calibração:
+
+| Vídeo | Antes (frames com bipe) | Depois (frames com bipe) |
+| --- | --- | --- |
+| *Calle preciados* | 92 (todos 8 Hz) | 4 (todos 8 Hz; `truncated_top` — caixa cortada no topo/base) |
+| *Calle Preciados Madrid* | 22 (todos 8 Hz) | 22 (todos 8 Hz) |
+| *Big City Life* | 282 (275 a 8 Hz, 7 a 3 Hz) | 147 (129 a 8 Hz, 18 a 3 Hz) |
+| **Total** | **396 (389 a 8 Hz, 7 a 3 Hz)** | **173 (155 a 8 Hz, 18 a 3 Hz)** |
+
+Os 18 bipes a 3 Hz novos vêm de pessoas cortadas só na base que a geometria pelo topo coloca na zona Atenção (ex.: 1,4 m). Ainda não há bipes de tronco/chão nesses vídeos porque as classes detectadas nesses trechos são quase todas `person` (topo em 1,65 m → cabeça). A queda de 389 para 155 bipes "Perto" indica menos fadiga de alerta; a regra depende da altura típica de classe (pessoa mais baixa é superestimada em distância), então precisa de validação com vídeos dela (RN-30, Fase 3a). O GIF do README foi regerado com essa regra (trecho de *Big City Life*).
+
 ## Limitações
 
 - Vídeos públicos de ruas movimentadas, não os trajetos dela; distâncias indicativas pela calibração aproximada.
@@ -37,6 +52,6 @@ Soma dos três primeiros: **396 frames com bipe — 7 a 3 Hz (Atenção) e 389 a
 
 ## Próximos passos
 
-- Decidir a RN-33 para "cortado embaixo" — proposta em ADR-016 (quando aplicado o patch da RN-33): distinguir as bordas, estimar a distância pelo topo da caixa quando só a base está cortada e manter a regra conservadora quando o topo está cortado ou a distância pelo topo não é confiável.
+- Validar em campo o ADR-016 (aceito em 16/12/2026) com os vídeos gravados com o Redmi no peito (RN-30): taxa de truncamento, alertas antes/depois e o risco de pessoa mais baixa (criança) ser superestimada em distância no corte só na base.
 - Medir a taxa de truncamento nos vídeos gravados com o Redmi no peito (mesma câmera do projeto).
 - Spike S2 com trena segue pendente.

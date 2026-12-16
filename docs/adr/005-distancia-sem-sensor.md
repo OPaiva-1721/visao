@@ -10,7 +10,7 @@ Orçamento de hardware R$ 0. Sem sensor de distância, sem câmera estéreo.
 
 - **Pinhole por classe** (altura real conhecida → distância), a cada frame.
 - **Depth Anything V2 Small** assíncrono (~5 Hz) para profundidade densa, reescalado pelas detecções de altura conhecida.
-- Objeto cortado pela borda = Perto (RN-33); profundidade velha = modo degradado (RN-34).
+- Objeto cortado no topo = Perto (RN-33, revisada pelo ADR-016: corte só na base usa a distância pelo topo); profundidade velha = modo degradado (RN-34).
 
 ## Alternativas descartadas
 

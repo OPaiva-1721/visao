@@ -7,7 +7,8 @@ Ordem das etapas (arquitetura seção 5.1):
   1) descarta classe fora da lista (RN-16) e confiança baixa (RN-10)
   2) corredor em metros (RN-08)
   3) faixa de altura — chão/tronco/cabeça, ou descarta se a base está acima do teto (RN-09)
-  4) zona pela distância; objeto cortado pela borda força Perto (RN-12, RN-33)
+  4) zona pela distância; objeto com o topo cortado (ou sem geometria confiável pelo
+     topo) força Perto e cabeça (RN-12, RN-33/ADR-016)
   5) persistência por track (RN-11) — todo candidato válido atualiza seu histórico,
      mesmo os que não vencerem nem forem anunciados
   6) elegibilidade por modo (RN-20) — Explorar não gera alerta automático aqui
@@ -53,8 +54,8 @@ class _Candidato:
     band: Band
 
 
-def _zone(distance_m: float, truncated: bool, zonas_m: dict) -> Zone:
-    if truncated:  # RN-33: objeto cortado pela borda sempre conta como Perto
+def _zone(distance_m: float, force_near: bool, zonas_m: dict) -> Zone:
+    if force_near:  # RN-33/ADR-016: topo cortado (ou sem geometria pelo topo) = Perto
         return Zone.PERTO
     if distance_m < zonas_m["perto"]:
         return Zone.PERTO
@@ -63,14 +64,15 @@ def _zone(distance_m: float, truncated: bool, zonas_m: dict) -> Zone:
     return Zone.LONGE
 
 
-def _band(top_m: float, bottom_m: float, faixas: dict, truncated: bool) -> Band | None:
+def _band(top_m: float, bottom_m: float, faixas: dict, force_head: bool) -> Band | None:
     """None = base acima do teto (RN-09): ela passa por baixo, a percepção é ignorada.
 
-    RN-33: objeto cortado pela borda tem top_m/bottom_m calculados sobre uma altura que
-    não é a real (a caixa não mostra o objeto inteiro) — não dá para confiar nesse
-    "acima do teto". Força CABECA em vez de arriscar descartar quem está bem próxima.
+    RN-33/ADR-016: com o topo cortado (ou sem geometria confiável pelo topo), top_m e
+    bottom_m não são confiáveis — não dá para descartar pela RN-09 nem escolher a faixa.
+    Força CABECA em vez de arriscar descartar quem está bem próxima. Corte só na base
+    chega aqui com top_m/bottom_m estimados pelo topo (geometry.py) e segue a RN-09 normal.
     """
-    if truncated:
+    if force_head:
         return Band.CABECA
     if bottom_m > faixas["teto"]:
         return None
@@ -102,10 +104,11 @@ def _classify(
             continue
         if abs(p.lateral_m) > largura:  # RN-08
             continue
-        band = _band(p.top_m, p.bottom_m, params["faixas_altura_m"], p.truncated)
+        force = p.truncated_top  # RN-33/ADR-016: só topo cortado (ou sem geometria pelo topo)
+        band = _band(p.top_m, p.bottom_m, params["faixas_altura_m"], force)
         if band is None:  # RN-09
             continue
-        zone = _zone(p.distance_m, p.truncated, params["zonas_m"])
+        zone = _zone(p.distance_m, force, params["zonas_m"])
         candidatos.append(_Candidato(perception=p, zone=zone, band=band))
     return candidatos
 

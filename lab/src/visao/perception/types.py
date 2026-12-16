@@ -18,5 +18,7 @@ class Detection:
     y1: float
     x2: float
     y2: float
-    truncated: bool  # RN-33: a caixa encosta na borda da imagem
+    truncated: bool  # RN-33: a caixa encosta em qualquer borda da imagem (informativo)
+    truncated_top: bool  # RN-33/ADR-016: cortada na borda superior (topo fora do quadro)
+    truncated_bottom: bool  # RN-33/ADR-016: cortada na borda inferior (base fora do quadro)
     t_capture: float

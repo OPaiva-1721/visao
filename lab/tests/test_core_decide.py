@@ -21,6 +21,7 @@ _PERCEPTION_PADRAO = Perception(
     top_m=1.65,  # pessoa de pé: alcança a faixa da cabeça
     bottom_m=0.0,
     truncated=False,
+    truncated_top=False,
     source="semantic",
     t_capture=0.0,
 )
@@ -58,39 +59,64 @@ def test_zone_perto_atencao_longe():
     assert _zone(5.0, False, zonas) == Zone.LONGE
 
 
-def test_zone_rn33_objeto_cortado_forca_perto():
-    """Mesmo longe, um objeto cortado pela borda conta como Perto — RN-33."""
+def test_zone_rn33_topo_cortado_forca_perto():
+    """Mesmo longe, objeto com topo cortado (ou sem geometria pelo topo) conta como
+    Perto — RN-33/ADR-016."""
     assert _zone(5.0, True, PARAMS["zonas_m"]) == Zone.PERTO
 
 
 def test_band_classificacao_por_altura():
     faixas = PARAMS["faixas_altura_m"]
-    assert _band(top_m=0.4, bottom_m=0.0, faixas=faixas, truncated=False) == Band.CHAO
-    assert _band(top_m=0.9, bottom_m=0.0, faixas=faixas, truncated=False) == Band.TRONCO
-    assert _band(top_m=1.65, bottom_m=0.0, faixas=faixas, truncated=False) == Band.CABECA
+    assert _band(top_m=0.4, bottom_m=0.0, faixas=faixas, force_head=False) == Band.CHAO
+    assert _band(top_m=0.9, bottom_m=0.0, faixas=faixas, force_head=False) == Band.TRONCO
+    assert _band(top_m=1.65, bottom_m=0.0, faixas=faixas, force_head=False) == Band.CABECA
 
 
 def test_band_rn09_ignora_objeto_com_base_acima_do_teto():
     """Ela passa por baixo — RN-09."""
     faixas = PARAMS["faixas_altura_m"]
-    assert _band(top_m=2.0, bottom_m=1.8, faixas=faixas, truncated=False) is None
+    assert _band(top_m=2.0, bottom_m=1.8, faixas=faixas, force_head=False) is None
 
 
-def test_band_rn33_cortado_nunca_e_descartado_mesmo_com_base_acima_do_teto():
-    """Caixa cortada pela borda tem top/bottom calculados sobre a pessoa incompleta —
+def test_band_rn33_topo_cortado_nunca_e_descartado_mesmo_com_base_acima_do_teto():
+    """Caixa com topo cortado tem top/bottom calculados sobre a pessoa incompleta —
     não pode confiar no "acima do teto" e descartar quem está bem próxima (RN-33)."""
     faixas = PARAMS["faixas_altura_m"]
-    assert _band(top_m=3.7, bottom_m=2.05, faixas=faixas, truncated=True) == Band.CABECA
+    assert _band(top_m=3.7, bottom_m=2.05, faixas=faixas, force_head=True) == Band.CABECA
 
 
 def test_decide_rn33_pessoa_muito_perto_e_cortada_ainda_gera_bipe():
     """Regressão: geometria de uma caixa cortada pode calcular top/bottom fora de
     qualquer faixa válida (visto ao vivo com a DroidCam, 25/09) — antes da correção,
     RN-09 descartava o candidato antes do RN-33 poder forçar Perto."""
-    perceptions = make_perception(distance_m=0.3, top_m=3.7, bottom_m=2.05, truncated=True)
+    perceptions = make_perception(
+        distance_m=0.3, top_m=3.7, bottom_m=2.05, truncated=True, truncated_top=True
+    )
     plans, _ = run([[perceptions]] * 3)
     assert plans[-1].beep is not None
     assert plans[-1].beep.band == Band.CABECA
+    assert plans[-1].beep.rate_hz == PARAMS["audio"]["bipe"]["ritmo_hz"]["perto"]
+
+
+def test_decide_rn33_top_cortado_forca_perto_e_cabeca_mesmo_longe():
+    """RN-33/ADR-016: `truncated_top` é o que força Perto + cabeça."""
+    p = make_perception(distance_m=5.0, top_m=0.4, bottom_m=0.0, truncated=True, truncated_top=True)
+    plans, _ = run([[p]] * 3)
+    assert plans[-1].beep is not None
+    assert plans[-1].beep.rate_hz == PARAMS["audio"]["bipe"]["ritmo_hz"]["perto"]
+    assert plans[-1].beep.band == Band.CABECA
+
+
+def test_decide_rn33_cortada_so_na_base_segue_zona_e_faixa_normais():
+    """RN-33/ADR-016: corte só embaixo não força Perto nem cabeça; a geometria pelo topo
+    já entregou distância e faixa normais (Atenção, tronco)."""
+    p = make_perception(
+        distance_m=1.5, top_m=0.9, bottom_m=0.0, truncated=True, truncated_top=False
+    )
+    plans, _ = run([[p]] * 5)
+    assert plans[-1].beep is not None
+    assert plans[-1].beep.rate_hz == PARAMS["audio"]["bipe"]["ritmo_hz"]["atencao"]
+    assert plans[-1].beep.band == Band.TRONCO
 
 
 def test_side_frente_esquerda_direita():
@@ -277,7 +303,7 @@ def test_modo_caminhada_nao_anuncia_zona_longe():
 
 
 def test_modo_explorar_nunca_gera_alerta_automatico():
-    p = make_perception(distance_m=0.3, truncated=True)  # o caso mais urgente possível
+    p = make_perception(distance_m=0.3, truncated=True, truncated_top=True)  # caso mais urgente
     plans, _ = run([[p]] * 5, mode=Mode.EXPLORAR)
     assert all(plan.beep is None and plan.speech is None for plan in plans)
 

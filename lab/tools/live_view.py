@@ -35,9 +35,9 @@ from visao.perception.types import Detection
 MODELO = REPO_ROOT / "data" / "modelos" / "yolo26n.pt"
 
 
-def _cor_zona(distance_m: float, truncated: bool, zonas_m: dict) -> tuple[int, int, int]:
+def _cor_zona(distance_m: float, force_near: bool, zonas_m: dict) -> tuple[int, int, int]:
     """BGR (cv2). Réplica leve de `core.decide._zone` só para colorir a caixa na tela."""
-    if truncated or distance_m < zonas_m["perto"]:
+    if force_near or distance_m < zonas_m["perto"]:
         return (0, 0, 255)  # vermelho: Perto
     if distance_m < zonas_m["atencao"]:
         return (0, 200, 255)  # amarelo: Atenção
@@ -53,7 +53,7 @@ def _desenhar(hud: Any, cv2: Any, pares: list, zonas_m: dict, plan: AlertPlan) -
             pos = (x1, max(y1 - 6, 0))
             cv2.putText(hud, deteccao.cls, pos, cv2.FONT_HERSHEY_SIMPLEX, 0.5, cinza, 1)
             continue
-        cor = _cor_zona(perception.distance_m, perception.truncated, zonas_m)
+        cor = _cor_zona(perception.distance_m, perception.truncated_top, zonas_m)
         cv2.rectangle(hud, (x1, y1), (x2, y2), cor, 2)
         rotulo = f"{deteccao.cls} {perception.distance_m:.1f}m"
         cv2.putText(hud, rotulo, (x1, max(y1 - 6, 0)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, cor, 2)

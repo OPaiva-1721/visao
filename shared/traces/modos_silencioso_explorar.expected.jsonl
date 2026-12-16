@@ -1,0 +1,19 @@
+{"beep": null, "speech": null, "t_capture": 0.0}
+{"beep": null, "speech": null, "t_capture": 0.1}
+{"beep": {"rate_hz": 3, "band": "cabeca", "side": "frente"}, "speech": {"clip_keys": ["pessoa"], "priority": 3}, "t_capture": 0.2}
+{"beep": {"rate_hz": 3, "band": "cabeca", "side": "frente"}, "speech": null, "t_capture": 0.3}
+{"beep": {"rate_hz": 3, "band": "cabeca", "side": "frente"}, "speech": null, "t_capture": 0.4}
+{"beep": null, "speech": null, "t_capture": 0.5}
+{"beep": null, "speech": null, "t_capture": 0.6}
+{"beep": null, "speech": null, "t_capture": 0.7}
+{"beep": null, "speech": null, "t_capture": 0.8}
+{"beep": null, "speech": null, "t_capture": 0.9}
+{"beep": null, "speech": null, "t_capture": 1.0}
+{"beep": null, "speech": null, "t_capture": 1.1}
+{"beep": null, "speech": null, "t_capture": 1.2}
+{"beep": null, "speech": null, "t_capture": 1.3}
+{"beep": null, "speech": null, "t_capture": 1.4}
+{"beep": {"rate_hz": 8, "band": "cabeca", "side": "frente"}, "speech": null, "t_capture": 1.5}
+{"beep": {"rate_hz": 8, "band": "cabeca", "side": "frente"}, "speech": null, "t_capture": 1.6}
+{"beep": {"rate_hz": 8, "band": "cabeca", "side": "frente"}, "speech": {"clip_keys": ["pessoa"], "priority": 1}, "t_capture": 1.7}
+{"beep": {"rate_hz": 8, "band": "cabeca", "side": "frente"}, "speech": null, "t_capture": 1.8}

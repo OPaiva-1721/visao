@@ -6,9 +6,17 @@ Protótipo que ajuda uma pessoa cega a **não esbarrar em obstáculos na altura 
 
 ## Status
 
-Planejamento concluído (22–23/09/2026). **Fase 0.5 concluída** (23/09): design de áudio aprovado com a usuária — bipe + voz, direção pelo timbre do bipe (opção B). Próxima etapa: **Fase 1** — protótipo de bancada.
+Planejamento concluído (22–23/09/2026). **Fase 0.5 concluída** (23/09): design de áudio aprovado com a usuária — bipe + voz, direção pelo timbre do bipe (opção B).
+
+**Fase 1 quase concluída** e **Fase 2 iniciada** (16/12): núcleo de decisão, captura, câmera, detector, geometria pinhole por classe, supervisor, controles, telemetria, motor de áudio e a demo abaixo. Falta da Fase 1 a S1b (fps/bateria no notebook) e as métricas de base (avaliação por eventos); da Fase 2, a precisão da profundidade com trena (S2), a fusão e o obstáculo genérico. Detalhe em [docs/plano.md](docs/plano.md).
 
 Ordem de execução: 0.5 → 1 → 2 → 3a → 5 → 3b → 4 ([ADR-012](docs/adr/012-teste-campo-duas-etapas.md)).
+
+## Demonstração
+
+![Demo do visao: pipeline real sobre um vídeo de rua](docs/demo.gif)
+
+Trecho real do pipeline (`Detector` YOLO26n + ByteTrack → geometria pinhole → `decide()`, perfil `pc`) sobre um trecho de [Calle preciados](https://commons.wikimedia.org/wiki/File:Calle_preciados.ogv) de Osvaldo Gago (Wikimedia Commons, CC BY-SA 3.0); vídeo redimensionado e com sobreposição — este GIF é obra derivada, também distribuído sob CC BY-SA 3.0. Calibração aproximada (a câmera não é a do projeto); distâncias apenas indicativas. O pulso no canto representa o bipe (o GIF não tem som). Achado sobre a RN-33 e o que é real no GIF em [docs/testes-campo/2026-12-16-demo-e-achado-rn33.md](docs/testes-campo/2026-12-16-demo-e-achado-rn33.md).
 
 ## Documentação
 
@@ -40,6 +48,8 @@ cd lab
 uv sync                  # núcleo + testes
 uv run pytest
 uv run ruff check .
+uv run ruff format --check .
+uv run pyright
 ```
 
 Extras por fase: `uv sync --extra audio` (Fase 0.5), `--extra visao` (Fase 1), `--extra openvino` (notebook Intel).

@@ -10,6 +10,8 @@
 
 **Fase 2 iniciada:** `perception/geometry.py` ✅ (pinhole por classe, RN-09/RN-12 — 8 testes, ângulo exato corrigindo a inclinação da câmera). Câmera do PC calibrada (DroidCam, f_px=360,1). **Spike S2 parcial:** YOLO26n-depth é ~3,6× mais rápido que o Depth Anything V2 e já sai em metros (30 ms a 320 px, 84 ms a 512 px) — [relatório](testes-campo/2026-09-28-spike-s2-velocidade.md); falta medir a precisão com trena (`tools/depth_view.py`). Falta também: fusão e obstáculo genérico (`perception/generic`, spike S6). `record_trace.py`/`eval.py` esperam isso ficar pronto.
 
+**Atualização (16/12/2026):** demo em GIF no README (pipeline real sobre vídeo público, CC BY-SA 3.0), `pyright` no CI e traces golden sintéticos em `shared/traces/` com teste (`lab/tests/test_traces.py`). O GIF revelou um achado sobre a RN-33 em vídeos públicos — caixa cortada embaixo forçando Perto + cabeça — em [relatório](testes-campo/2026-12-16-demo-e-achado-rn33.md).
+
 O plano original está em [historico/plano-v1.md](historico/plano-v1.md).
 
 ## 1. Objetivo e premissas

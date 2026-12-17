@@ -36,3 +36,7 @@ mobile/**/.flutter-plugins*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Claude Code (local)
+CLAUDE.md
+.claude/
